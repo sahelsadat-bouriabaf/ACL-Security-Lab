@@ -1,0 +1,91 @@
+! =============================================================
+! R1 - Northbridge Bologna branch - FINAL WORKING CONFIGURATION
+! Cisco 2911. Router-on-a-stick for HR and Admin VLANs,
+! SSH management, standard + extended + VTY ACLs
+! Lab passwords only - change in any real network
+! =============================================================
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+enable secret LabOnly-Class123
+service password-encryption
+banner motd # Authorised access only #
+!
+! ---------- SSH management ----------
+ip domain-name northbridge.lab
+username admin secret LabOnly-Admin123
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+!
+! ---------- Interfaces ----------
+interface GigabitEthernet0/1
+ description SALES 192.168.10.0/24
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+exit
+!
+interface GigabitEthernet0/2
+ description SERVERS 10.0.0.0/24 (mgmt IP 10.0.0.1)
+ ip address 10.0.0.1 255.255.255.0
+ no shutdown
+exit
+!
+interface GigabitEthernet0/0
+ description Trunk to SW-OFFICE (HR + ADMIN)
+ no ip address
+ no shutdown
+exit
+interface GigabitEthernet0/0.20
+ description HR VLAN 20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+exit
+interface GigabitEthernet0/0.99
+ description ADMIN VLAN 99
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+exit
+!
+! ---------- Policy 1: standard ACL, block S2 from the servers ----------
+! Standard = source only, so place it NEAR THE DESTINATION (G0/2 out)
+access-list 10 remark Block untrusted PC S2 from server LAN
+access-list 10 deny host 192.168.10.50
+access-list 10 permit any
+!
+interface GigabitEthernet0/2
+ ip access-group 10 out
+exit
+!
+! ---------- Policy 2: extended named ACL, Sales HTTPS-only to WEB ----------
+! Extended = source + destination + port, so place it NEAR THE SOURCE (G0/1 in)
+ip access-list extended SALES-IN
+ remark Sales may reach WEB only on HTTPS
+ 10 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.80 eq 443
+ 20 deny ip 192.168.10.0 0.0.0.255 host 10.0.0.80
+ 30 permit ip any any
+exit
+!
+interface GigabitEthernet0/1
+ ip access-group SALES-IN in
+exit
+!
+! ---------- Policy 4: only the admin subnet may SSH into R1 ----------
+access-list 5 remark SSH allowed from admin VLAN 99 only
+access-list 5 permit 192.168.99.0 0.0.0.255
+!
+line vty 0 15
+ access-class 5 in
+ transport input ssh
+ login local
+exit
+!
+end
+write memory
+!
+! ---------- Verification ----------
+! show access-lists                 (lines + match counters)
+! show ip interface g0/1            (inbound/outbound ACL on the interface)
+! show ip interface g0/2
+! show running-config | section line vty
+! show ip ssh

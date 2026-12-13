@@ -1,0 +1,7 @@
+! TICKET 05 - fault: subnet mask written instead of wildcard mask
+configure terminal
+no access-list 5
+access-list 5 permit 192.168.99.0 255.255.255.0
+end
+! IOS stores this as: permit 0.0.0.0, wildcard bits 255.255.255.0
+! (= any address whose LAST octet is 0), so ADM 192.168.99.10 is refused

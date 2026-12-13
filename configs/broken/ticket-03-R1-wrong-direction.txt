@@ -1,0 +1,6 @@
+! TICKET 03 - fault: SALES-IN applied outbound instead of inbound on G0/1
+configure terminal
+interface GigabitEthernet0/1
+ no ip access-group SALES-IN in
+ ip access-group SALES-IN out
+end

@@ -1,0 +1,38 @@
+! =============================================================
+! SW-OFFICE - Cisco 2960 - HR (VLAN 20) and ADMIN (VLAN 99)
+! Trunk to R1 G0/0 (router-on-a-stick)
+! SW-SALES and SW-SRV need no configuration (all ports in VLAN 1)
+! =============================================================
+enable
+configure terminal
+hostname SW-OFFICE
+no ip domain-lookup
+!
+vlan 20
+ name HR
+vlan 99
+ name ADMIN
+exit
+!
+interface GigabitEthernet0/1
+ description Trunk to R1 G0/0
+ switchport mode trunk
+ switchport trunk allowed vlan 20,99
+exit
+!
+interface FastEthernet0/1
+ description HR1
+ switchport mode access
+ switchport access vlan 20
+exit
+!
+interface FastEthernet0/2
+ description ADM
+ switchport mode access
+ switchport access vlan 99
+exit
+!
+end
+write memory
+!
+! Verify: show vlan brief, show interfaces trunk

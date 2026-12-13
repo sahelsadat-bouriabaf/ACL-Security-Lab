@@ -1,0 +1,9 @@
+! TICKET 04 - fault: standard ACL 10 placed near the SOURCE (G0/1 in)
+! A standard ACL only sees the source, so S2 loses access to every network
+configure terminal
+interface GigabitEthernet0/2
+ no ip access-group 10 out
+interface GigabitEthernet0/1
+ no ip access-group SALES-IN in
+ ip access-group 10 in
+end

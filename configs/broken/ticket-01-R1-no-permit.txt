@@ -1,0 +1,6 @@
+! TICKET 01 - fault: ACL 10 has only a deny line (implicit deny blocks everyone)
+! Apply on top of R1-working.txt
+configure terminal
+no access-list 10
+access-list 10 deny host 192.168.10.50
+end
